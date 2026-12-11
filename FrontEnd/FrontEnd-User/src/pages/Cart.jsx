@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router";
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router";
@@ -6,6 +7,7 @@ import toast from "react-hot-toast";
 
 
 export default function Cart() {
+  const navigate = useNavigate();
   const PRIMARY_YELLOW = "#f6b318";
 
   const [cart, setCart] = useState([]);
@@ -108,9 +110,7 @@ export default function Cart() {
             color: "#111",
           }
         });
-        setTimeout(() => {
-          window.location.href = "/orders";
-        }, 1500);
+        navigate("/orders", { replace: true });
 
       }
     } catch (error) {
@@ -170,9 +170,7 @@ export default function Cart() {
                   color: "#111",
                 }
               });
-              setTimeout(() => {
-                window.location.href = "/orders";
-              }, 1500);
+              navigate("/orders", { replace: true });
             }
           } catch (error) {
             toast.error("Payment Verification Failed!", {

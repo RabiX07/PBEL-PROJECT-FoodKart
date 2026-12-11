@@ -1,286 +1,69 @@
-import React, {
-    createContext,
-    useContext,
-    useEffect,
-    useState,
-} from "react";
-
+import { useNavigate } from "react-router";
+import { createContext, useContext, useEffect, useState } from "react";
 import { io } from "socket.io-client";
 import toast from "react-hot-toast";
-
-import axiosInstance from "../api/axiosInstance";
-
-const NotificationContext = createContext(null);
-
-export const NotificationProvider = ({ children }) => {
-    const [notifications, setNotifications] = useState([]);
-    const [unreadCount, setUnreadCount] = useState(0);
-
-    useEffect(() => {
-        let socket;
-
-        const initializeNotifications = async () => {
-            try {
-                // -----------------------------------------
-                // 1. Get existing notifications
-                // -----------------------------------------
-
-                const res = await axiosInstance.get(
-                    "/notifications"
-                );
-
-                if (res.data.success) {
-                    setNotifications(
-                        res.data.notifications || []
-                    );
-
-                    setUnreadCount(
-                        res.data.unreadCount || 0
-                    );
-                }
-
-
-                // -----------------------------------------
-                // 2. Get logged-in user
-                // -----------------------------------------
-
-                const profileRes =
-                    await axiosInstance.get(
-                        "/profile/profile"
-                    );
-
-                if (
-                    !profileRes.data.success ||
-                    !profileRes.data.user?._id
-                ) {
-                    return;
-                }
-
-                const userId =
-                    profileRes.data.user._id;
-
-
-                // -----------------------------------------
-                // 3. Connect Socket.IO
-                // -----------------------------------------
-
-                socket = io(
-                    import.meta.env.VITE_SOCKET_URL,
-                    {
-                        withCredentials: true,
-                    }
-                );
-
-
-                socket.on("connect", () => {
-                    console.log(
-                        "Notification socket connected:",
-                        socket.id
-                    );
-
-                    // Join customer's private room
-                    socket.emit(
-                        "join-user",
-                        userId
-                    );
-                });
-
-
-                // -----------------------------------------
-                // 4. Listen for new notifications
-                // -----------------------------------------
-
-                socket.on(
-                    "order-ready",
-                    (data) => {
-                        console.log(
-                            "New notification:",
-                            data
-                        );
-
-                        const newNotification = {
-                            _id:
-                                data.notificationId,
-                            orderId:
-                                data.orderId,
-                            type: "order",
-                            title:
-                                data.title ||
-                                "Order Ready",
-                            message:
-                                data.message ||
-                                "Your order is ready to collect!",
-                            isRead: false,
-                            createdAt:
-                                data.createdAt ||
-                                new Date().toISOString(),
-                        };
-
-
-                        // Add notification to the top
-                        setNotifications(
-                            (prev) => [
-                                newNotification,
-                                ...prev,
-                            ]
-                        );
-
-
-                        // Increase unread count
-                        setUnreadCount(
-                            (prev) => prev + 1
-                        );
-
-
-                        // Small immediate notification
-                        toast.success(
-                            data.message ||
-                                "Your order is ready to collect!",
-                            {
-                                duration: 4000,
-                            }
-                        );
-                    }
-                );
-
-
-                socket.on(
-                    "connect_error",
-                    (error) => {
-                        console.error(
-                            "Notification socket error:",
-                            error
-                        );
-                    }
-                );
-
-            } catch (error) {
-                console.error(
-                    "Notification initialization failed:",
-                    error
-                );
-            }
-        };
-
-
-        initializeNotifications();
-
-
-        // -----------------------------------------
-        // Cleanup
-        // -----------------------------------------
-
-        return () => {
-            if (socket) {
-                socket.off("connect");
-                socket.off("order-ready");
-                socket.off("connect_error");
-                socket.disconnect();
-            }
-        };
-
-    }, []);
-
-
-    // ---------------------------------------------
-    // Mark one notification as read
-    // ---------------------------------------------
-
-    const markAsRead = async (
-        notificationId
-    ) => {
-        try {
-            const res =
-                await axiosInstance.patch(
-                    `/notifications/${notificationId}/read`
-                );
-
-            if (res.data.success) {
-                setNotifications((prev) =>
-                    prev.map((notification) =>
-                        notification._id ===
-                        notificationId
-                            ? {
-                                  ...notification,
-                                  isRead: true,
-                              }
-                            : notification
-                    )
-                );
-
-                setUnreadCount((prev) =>
-                    Math.max(0, prev - 1)
-                );
-            }
-
-        } catch (error) {
-            console.error(
-                "Mark notification read failed:",
-                error
-            );
-        }
-    };
-
-
-    // ---------------------------------------------
-    // Mark all notifications as read
-    // ---------------------------------------------
-
-    const markAllAsRead = async () => {
-        try {
-            const res =
-                await axiosInstance.patch(
-                    "/notifications/read-all"
-                );
-
-            if (res.data.success) {
-                setNotifications((prev) =>
-                    prev.map((notification) => ({
-                        ...notification,
-                        isRead: true,
-                    }))
-                );
-
-                setUnreadCount(0);
-            }
-
-        } catch (error) {
-            console.error(
-                "Mark all notifications read failed:",
-                error
-            );
-        }
-    };
-
-
-    return (
-        <NotificationContext.Provider
-            value={{
-                notifications,
-                unreadCount,
-                markAsRead,
-                markAllAsRead,
-            }}
-        >
-            {children}
-        </NotificationContext.Provider>
-    );
-};
-
-
-// ---------------------------------------------
-// Custom hook
-// ---------------------------------------------
-
-export const useNotifications = () => {
-    const context =
-        useContext(NotificationContext);
-
-    if (!context) {
-        throw new Error(
-            "useNotifications must be used inside NotificationProvider"
-        );
+import api from "../api/axiosInstance";
+const Context = createContext(null);
+export function NotificationProvider({ children }) {
+  const navigate = useNavigate();
+  const [notifications, setNotifications] = useState([]);
+  useEffect(() => {
+    let active = true;
+    let version = 0;
+    let readyIds = new Set();
+    const collected = new Set();
+    function announce(id) {
+      if (!active || !id || collected.has(id)) return;
+      collected.add(id);
+      toast.success("Order collected · #" + id.slice(-6), { id: "collected-" + id });
+      navigate("/dashboard", { replace: true });
     }
-
-    return context;
-};
+    async function refresh() {
+      const request = ++version;
+      try {
+        const { data } = await api.get("/notifications");
+        if (!active || request !== version) return;
+        const current = data.notifications.filter(n => !collected.has(n.orderId?._id));
+        const ids = new Set(current.map(n => n.orderId._id));
+        for (const id of readyIds) if (!ids.has(id)) announce(id);
+        readyIds = ids;
+        setNotifications(current);
+      } catch (error) {
+        if (active && error.response?.status === 401) window.location.replace("/login");
+      }
+    }
+    const socket = io(import.meta.env.VITE_SOCKET_URL || (import.meta.env.PROD ? "https://pbel-project-foodkart.onrender.com" : window.location.origin), {
+      auth: async done => {
+        try { done((await api.post("/users/socket-ticket")).data); }
+        catch { done({}); }
+      }
+    });
+    refresh();
+    socket.on("connect", refresh);
+    socket.on("order-ready", () => { toast.success("Your order is ready. Open Notifications for pickup."); refresh(); });
+    socket.on("order-collected", ({ orderId }) => {
+      ++version;
+      readyIds.delete(orderId);
+      setNotifications(prev => prev.filter(n => n.orderId?._id !== orderId));
+      announce(orderId);
+      refresh();
+    });
+    const timer = setInterval(refresh, 5000);
+    window.addEventListener("focus", refresh);
+    return () => { active = false; socket.disconnect(); clearInterval(timer); window.removeEventListener("focus", refresh); };
+  }, []);
+  async function markAsRead(id) {
+    try {
+      await api.patch("/notifications/" + id + "/read");
+      setNotifications(prev => prev.map(n => n._id === id ? { ...n, isRead: true } : n));
+    } catch { toast.error("Could not mark notification as read."); }
+  }
+  async function markAllAsRead() {
+    try {
+      await api.patch("/notifications/read-all");
+      setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+    } catch { toast.error("Could not mark notifications as read."); }
+  }
+  return <Context.Provider value={{ notifications, unreadCount: notifications.filter(n => !n.isRead).length, markAsRead, markAllAsRead }}>{children}</Context.Provider>;
+}
+export const useNotifications = () => useContext(Context);

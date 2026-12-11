@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import React, { useEffect, useState } from "react";
 import axiosInstance from "../api/axiosInstance.js";
 import { motion } from "framer-motion";
@@ -31,7 +32,7 @@ export default function AdminOrders() {
   const markReady = async (orderId) => {
     try {
       setActionLoading(orderId);
-      const res = await axiosInstance.put(`/admin/orders/mark-ready/${orderId}`);
+      const res = await axiosInstance.patch(`/admin/orders/${orderId}/ready`);
 
       if (res.data.success) {
         toast.success("Marked as Ready for Collection");
@@ -39,23 +40,6 @@ export default function AdminOrders() {
       }
     } catch (err) {
       toast.error("Failed to update order");
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  // ⭐ Mark order as Completed
-  const markCompleted = async (orderId) => {
-    try {
-      setActionLoading(orderId);
-      const res = await axiosInstance.put(`/admin/orders/complete/${orderId}`);
-
-      if (res.data.success) {
-        toast.success("Order Completed!");
-        fetchOrders();
-      }
-    } catch (err) {
-      toast.error("Failed to complete order");
     } finally {
       setActionLoading(null);
     }
@@ -72,6 +56,7 @@ export default function AdminOrders() {
   return (
     <div className="min-h-screen bg-gray-900 px-10 py-12 text-white">
 
+      <Link to="/admin/dashboard">← Back to dashboard</Link>
       <h1 className="text-4xl font-bold mb-6">Admin – Orders</h1>
       <p className="text-white/60 mb-10">Manage active canteen orders</p>
 
@@ -140,17 +125,7 @@ export default function AdminOrders() {
                   </button>
                 )}
 
-                {order.orderState === "Ready" && (
-                  <button
-                    onClick={() => markCompleted(order._id)}
-                    disabled={actionLoading === order._id}
-                    className="flex-1 py-2 rounded-lg font-semibold bg-green-500 hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {actionLoading === order._id
-                      ? "Completing..."
-                      : "Complete Order"}
-                  </button>
-                )}
+
               </div>
             </motion.div>
           ))

@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router";
 import React, { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router";
@@ -8,6 +9,7 @@ import leftimg from "../../assets/leftimg.jpg"
 
 
 export default function Signup() {
+  const navigate = useNavigate();
   // Step: 1 = collect details, 2 = verify OTP, 3 = success
   const [step, setStep] = useState(1);
 
@@ -123,7 +125,7 @@ export default function Signup() {
   };
 
   const handleBackToLogin = () => { 
-      window.location.href = "/login";  
+      navigate("/login", { replace: true });  
   };
 
   return (

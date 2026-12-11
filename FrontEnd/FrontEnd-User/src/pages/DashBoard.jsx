@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router";
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { motion } from "framer-motion";
@@ -8,6 +9,7 @@ import { addToCart } from "../api/addToCart";
 import { useNotifications } from "../context/NotificationContext.jsx";
 
 export default function Dashboard() {
+  const navigate = useNavigate();
   const PRIMARY_YELLOW = "#f6b318";
 
   const [products, setProducts] = useState([]);
@@ -34,7 +36,7 @@ export default function Dashboard() {
     async function verify() {
       const res = await checkAuth();
       if (!res.authenticated) {
-        window.location.href = "/login";
+        navigate("/login", { replace: true });
       }
       setProfile(res.user?.imgURL);
     }
@@ -80,7 +82,7 @@ export default function Dashboard() {
     try {
       const res = await logout();
       if (res.success) {
-        window.location.href = "/login";
+        navigate("/login", { replace: true });
       }
     } catch (err) {
       console.error(err);
@@ -277,25 +279,10 @@ export default function Dashboard() {
             transition={{ duration: 0.4 }}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
           >
-            <div className="bg-white/10 backdrop-blur-xl p-6 rounded-2xl text-white shadow">
-              <div className="text-white/60 text-sm">Total Orders</div>
-              <div className="text-3xl font-bold mt-1">24</div>
-            </div>
-
-            <div className="bg-white/10 backdrop-blur-xl p-6 rounded-2xl text-white shadow">
-              <div className="text-white/60 text-sm">Pending</div>
-              <div className="text-3xl font-bold mt-1">3</div>
-            </div>
-
-            <div className="bg-white/10 backdrop-blur-xl p-6 rounded-2xl text-white shadow">
-              <div className="text-white/60 text-sm">Delivered</div>
-              <div className="text-3xl font-bold mt-1">19</div>
-            </div>
-
             <Link to="/cart" className="block hover:text-white">
               <div className="bg-white/10 backdrop-blur-xl p-6 rounded-2xl text-white shadow">
                 <div className="text-white/60 text-sm">Cart</div>
-                <div className="text-3xl font-bold mt-1">3</div>
+                <div className="text-3xl font-bold mt-1">{cart.reduce((total, item) => total + item.quantity, 0)}</div>
               </div>
             </Link>
           </motion.div> */}

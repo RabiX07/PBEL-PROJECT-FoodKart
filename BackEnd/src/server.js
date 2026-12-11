@@ -1,3 +1,4 @@
+import jwt from "jsonwebtoken";
 import express from "express";
 import { createServer } from "http";
 import { Server } from "socket.io";
@@ -81,47 +82,14 @@ const io = new Server(httpServer, {
 
 initializeSocket(io);
 
-io.on("connection", (socket) => {
-    console.log("Socket connected:", socket.id);
-
-    // -----------------------------------------------
-    // STAFF ROOM
-    // -----------------------------------------------
-    socket.on("join-staff", () => {
-        socket.join("staff");
-
-        console.log(
-            `Socket ${socket.id} joined staff room`
-        );
-    });
-
-
-    // -----------------------------------------------
-    // USER ROOM
-    // -----------------------------------------------
-    socket.on("join-user", (userId) => {
-        if (!userId) return;
-
-        const room = `user:${userId}`;
-
-        socket.join(room);
-
-        console.log(
-            `Socket ${socket.id} joined ${room}`
-        );
-    });
-
-
-    // -----------------------------------------------
-    // DISCONNECT
-    // -----------------------------------------------
-    socket.on("disconnect", () => {
-        console.log(
-            "Socket disconnected:",
-            socket.id
-        );
-    });
+io.use((socket, next) => {
+  try {
+    const claims = jwt.verify(socket.handshake.auth.ticket, process.env.JWT_SECRET, { audience: "foodkart-socket" });
+    socket.data.room = claims.room;
+    next();
+  } catch { next(new Error("Please sign in again.")); }
 });
+io.on("connection", socket => socket.join(socket.data.room));
 
 // --------------------------------------------------
 // EXPRESS FILE UPLOAD

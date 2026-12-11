@@ -2,7 +2,7 @@ import express from "express";
 
 import { getAdminStats } from "../../controllers/Admin/adminStatsController.js";
 
-import { isAdminLogin } from "../../middleware/AdminAuth.js";
+import { isAdminLogin, management } from "../../middleware/AdminAuth.js";
 
 const router = express.Router();
 
@@ -11,7 +11,7 @@ const router = express.Router();
 router.get(
     "/",
     isAdminLogin,
-    getAdminStats
+    management, getAdminStats
 );
 
 

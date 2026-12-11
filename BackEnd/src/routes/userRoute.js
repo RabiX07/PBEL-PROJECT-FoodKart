@@ -1,3 +1,6 @@
+import { requestReset, resetPassword } from "../controllers/recovery.js";
+import { socketTicket } from "../socketTicket.js";
+import { isLogin } from "../middleware/Auth.js";
 import express from "express"
 
 import {SendOpt, createUser , loginUser} from '../controllers/auth.js'
@@ -22,4 +25,7 @@ route.post("/logout", (req, res) => {
 
 
 
+route.post("/password-reset/request", requestReset);
+route.post("/password-reset/confirm", resetPassword);
+route.post("/socket-ticket", isLogin, socketTicket);
 export default route

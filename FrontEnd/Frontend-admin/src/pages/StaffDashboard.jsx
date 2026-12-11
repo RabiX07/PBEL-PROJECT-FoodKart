@@ -15,52 +15,22 @@ export default function StaffDashboard() {
   useEffect(() => {
     fetchOrders();
 
-    const socket = io(import.meta.env.VITE_API_URL, {
-      withCredentials: true,
+    const socket = io(import.meta.env.VITE_SOCKET_URL || (import.meta.env.PROD ? "https://pbel-project-foodkart.onrender.com" : window.location.origin), {
+      auth: async done => {
+        try { done((await axiosInstance.post("/admin/auth/socket-ticket")).data); }
+        catch { done({}); }
+      }
     });
-
-    // Join staff room
-    socket.emit("join-staff");
-
-    // New paid order received
-    socket.on("new-order", (newOrder) => {
-      console.log("New order received:", newOrder);
-
-      setOrders((prevOrders) => {
-        // Prevent duplicate orders
-        const alreadyExists = prevOrders.some(
-          (order) => order._id === newOrder._id,
-        );
-
-        if (alreadyExists) {
-          return prevOrders;
-        }
-
-        // Add new order and maintain FCFS order
-        const updatedOrders = [...prevOrders, newOrder];
-
-        return updatedOrders.sort(
-          (a, b) => new Date(a.orderDate) - new Date(b.orderDate),
-        );
-      });
-
-      toast.success("New order received!", {
-        style: {
-          background: "#f6b318",
-          color: "#111",
-        },
-      });
-    });
-
-    return () => {
-      socket.off("new-order");
-      socket.disconnect();
-    };
+    const refresh = () => fetchOrders(false);
+    socket.on("connect", refresh);
+    socket.on("new-order", refresh);
+    const timer = setInterval(refresh, 5000);
+    return () => { clearInterval(timer); socket.disconnect(); };
   }, []);
 
-  const fetchOrders = async () => {
+  const fetchOrders = async (initial = true) => {
     try {
-      setLoading(true);
+      if (initial) setLoading(true);
 
       const res = await axiosInstance.get("/admin/orders/fetch-all");
 
@@ -334,10 +304,10 @@ export default function StaffDashboard() {
         {/* Back */}
         <div className="mt-8 text-center">
           <Link
-            to="/admin/dashboard"
+            to="/admin/scan-pickup"
             className="text-white/70 hover:underline transition"
           >
-            ← Back to Dashboard
+            Scan pickup QR
           </Link>
         </div>
       </div>

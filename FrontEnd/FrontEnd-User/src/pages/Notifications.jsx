@@ -1,3 +1,5 @@
+import { QRCodeSVG } from "qrcode.react";
+import { Link } from "react-router";
 import React from "react";
 import { motion } from "framer-motion";
 import { useNotifications } from "../context/NotificationContext.jsx";
@@ -16,6 +18,7 @@ export default function Notifications() {
           className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8"
         >
           <div>
+            <Link to="/dashboard">← Back to dashboard</Link>
             <h1 className="text-2xl sm:text-3xl font-bold">Notifications</h1>
 
             <p className="text-white/60 mt-2">Stay updated with your orders.</p>
@@ -103,6 +106,7 @@ export default function Notifications() {
 
                   <p className="text-white/60 mt-1 break-words">{notification.message}</p>
 
+                  {notification.pickupCode && <div className="mt-3"><p>Show at pickup · Order #{notification.orderId._id.slice(-6)}</p><QRCodeSVG value={notification.pickupCode} marginSize={4} size={176} title="FoodKart pickup QR" /></div>}
                   <p className="text-white/40 text-sm mt-3">
                     {new Date(notification.createdAt).toLocaleString()}
                   </p>

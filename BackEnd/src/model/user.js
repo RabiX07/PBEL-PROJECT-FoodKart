@@ -1,6 +1,9 @@
 import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema({
+    resetHash: { type: String, select: false },
+    resetExpires: { type: Date, select: false },
+    resetAfter: { type: Date, select: false },
     fullName: {
         type: String,
         required: true,

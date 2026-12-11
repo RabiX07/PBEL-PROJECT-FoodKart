@@ -23,6 +23,7 @@ export const isLogin = (req, res, next) => {
             process.env.JWT_SECRET
         );
 
+        if (!decoded.userId || decoded.aud) return res.status(401).json({ message: "Customer login required." });
         req.user = decoded;
         next();
 

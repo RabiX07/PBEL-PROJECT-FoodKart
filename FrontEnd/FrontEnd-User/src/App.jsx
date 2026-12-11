@@ -1,4 +1,6 @@
-import { BrowserRouter, Routes, Route } from "react-router";
+import { NotificationProvider } from "./context/NotificationContext";
+import ForgotPassword from "./pages/Auth/ForgotPassword";
+import { BrowserRouter, Routes, Navigate, Outlet, Route } from "react-router";
 import HomePage from "./pages/HomePage";
 import { Toaster } from "react-hot-toast";
 import Login from "./pages/Auth/Login";
@@ -18,12 +20,15 @@ function App() {
           <Route path="login" element={<Login />} />
           <Route path="signup" element={<Signup />} />
 
-          {/* Protected Routes */}
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route element={<NotificationProvider><Outlet /></NotificationProvider>}>
           <Route path="/dashboard" element={<DashBoard />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/orders" element={<Orders />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/notifications" element={<Notifications />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
       <Toaster position="top-center" reverseOrder={false} />

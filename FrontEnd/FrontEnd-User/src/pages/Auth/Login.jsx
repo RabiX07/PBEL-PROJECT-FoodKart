@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router";
 import React, { useState , useEffect } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router";
@@ -6,6 +7,7 @@ import { checkAuth } from "../../api/user/checkAuth";
 import leftimg from "../../assets/leftimg.jpg"
 
 export default function Login() {
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -17,7 +19,7 @@ export default function Login() {
     async function verify() {
       const res = await checkAuth();
       if (res.authenticated) {
-        window.location.href = "/dashboard";
+        navigate("/dashboard", { replace: true });
       }
     }
     verify();
@@ -46,7 +48,7 @@ export default function Login() {
         if (data.success) {   
           setEmail("");
           setPassword("");
-          window.location.href = "/dashboard";
+          navigate("/dashboard", { replace: true });
           console.log("Login successful");
         } else {
           setError(data.message || "Login failed. Please try again.");
@@ -208,9 +210,9 @@ export default function Login() {
                     <span className="text-gray-600">Remember me</span>
                   </label>
 
-                  <a href="#" className="hover:underline" style={{ color: PRIMARY_YELLOW }}>
+                  <Link to="/forgot-password" className="hover:underline" style={{ color: PRIMARY_YELLOW }}>
                     Forgot password?
-                  </a>
+                  </Link>
                 </div>
 
                 <button

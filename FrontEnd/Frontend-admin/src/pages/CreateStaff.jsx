@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import React, { useState } from "react";
 import axiosInstance from "../api/axiosInstance";
 
@@ -57,6 +58,7 @@ export default function CreateStaff() {
   return (
     <div className="min-h-screen bg-gray-900 text-white p-8">
       <div className="max-w-xl mx-auto">
+        <Link to="/admin/dashboard">← Back to dashboard</Link>
         <h1 className="text-3xl font-bold mb-2">Add Staff</h1>
 
         <p className="text-white/60 mb-8">

@@ -81,7 +81,7 @@ export const getUserOrders = async (req, res) => {
   try {
     const userId = req.user.userId;
 
-    const orders = await Orders.find({ userId })
+    const orders = await Orders.find({ userId, status: { $ne: "Cancelled" } })
       .populate("items.productId")   // get product name, image, price
       .sort({ orderDate: -1 });      // newest first
 

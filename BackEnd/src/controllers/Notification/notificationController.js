@@ -1,3 +1,4 @@
+import { pickupCode } from "../Admin/pickup.js";
 import Notification from "../../model/Notification.js";
 
 
@@ -9,18 +10,21 @@ export const getNotifications = async (req, res) => {
     try {
         const userId = req.user.userId;
 
-        const notifications = await Notification.find({
+        const entries = await Notification.find({
             userId
         })
             .populate("orderId")
-            .sort({ createdAt: -1 });
+            .sort({ createdAt: -1 }).lean();
+        const notifications = entries.filter(entry => entry.type === "order" &&
+            entry.title === "Order Ready" && entry.orderId?.status === "Paid" &&
+            entry.orderId.orderState === "Ready to collect");
+        for (const entry of notifications) {
+            entry.pickupCode = pickupCode(entry.orderId._id.toString());
+        }
 
-        const unreadCount = await Notification.countDocuments({
-            userId,
-            isRead: false
-        });
+        const unreadCount = notifications.filter(entry => !entry.isRead).length;
 
-        return res.status(200).json({
+        return res.set("Cache-Control", "no-store").status(200).json({
             success: true,
             notifications,
             unreadCount

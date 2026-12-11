@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useOutletContext } from "react-router";
 import { motion } from "framer-motion";
 import axiosInstance from "../api/axiosInstance";
 
 export default function AdminDashboard() {
+  const { admin } = useOutletContext();
   const PRIMARY_YELLOW = "#f6b318";
 
   const [stats, setStats] = useState({
@@ -36,12 +37,7 @@ export default function AdminDashboard() {
         <div className="flex justify-between items-center mb-12">
           <h1 className="text-3xl font-bold">Admin Dashboard</h1>
 
-          <Link
-            to="/admin/settings"
-            className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 transition text-white"
-          >
-            ⚙️ Settings
-          </Link>
+
         </div>
 
         {/* STATS CARDS */}
@@ -115,17 +111,17 @@ export default function AdminDashboard() {
           
           {/* View Reports */}
           <Link
-            to="/admin/verify-payment"
+            to="/admin/verify-payments"
             className="bg-white/10 hover:bg-white/20 transition p-6 rounded-2xl backdrop-blur-xl shadow flex flex-col items-center"
           >
             <span className="text-4xl">💳</span>
             <h3 className="text-xl font-semibold mt-3">Verify Payment</h3>
             <p className="text-white/60 text-sm text-center mt-1">
-              Sales insights and order analytics.
+              Find unpaid counter orders by customer email.
             </p>
           </Link>
 
-          <Link
+          {admin.role === "superadmin" && <Link
             to="/admin/create-staff"
             className="bg-white/10 hover:bg-white/20 transition p-6 rounded-2xl backdrop-blur-xl shadow flex flex-col items-center"
           >
@@ -136,7 +132,7 @@ export default function AdminDashboard() {
             <p className="text-white/60 text-sm text-center mt-1">
               Create a new staff account for the canteen.
             </p>
-          </Link>
+          </Link>}
 
         
         </motion.div>

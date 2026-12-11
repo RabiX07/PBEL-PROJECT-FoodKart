@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import axiosInstance from "../../api/axiosInstance.js";
 
 export default function AdminLogin() {
+  const navigate = useNavigate();
   const PRIMARY_YELLOW = "#f6b318";
 
   const [email, setEmail] = useState("");
@@ -25,8 +26,7 @@ export default function AdminLogin() {
   );
 
   if (res.data.success) {
-    alert("Admin Login successful!");
-    window.location.href = "/admin/dashboard";
+    navigate("/admin/dashboard", { replace: true });
   } else {
     alert(res.data.message || "Login failed");
   }
